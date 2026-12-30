@@ -1,0 +1,8 @@
+litellm v1.114.3
+bifrost v2.10.0
+colima version 0.10.3
+Client Version: v1.38.0
+Kustomize Version: v5.8.3
+Server Version: v1.35.0+k3s1
+NAME                   STATUS   ROLES           AGE   VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION      CONTAINER-RUNTIME
+colima-gateway-bench   Ready    control-plane   36m   v1.35.0+k3s1   192.168.5.1   <none>        Ubuntu 24.04.4 LTS   6.8.0-117-generic   docker://29.5.2
