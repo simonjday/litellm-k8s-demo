@@ -1,0 +1,20 @@
+apiVersion: batch/v1
+kind: Job
+metadata: {name: litellm-keys}
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      containers:
+        - name: keys
+          image: python:3.13-slim
+          command: [python, -u, /app/create_keys.py]
+          env:
+            - {name: LITELLM_URL, value: "http://litellm:4000"}
+            - name: LITELLM_MASTER_KEY
+              valueFrom: {secretKeyRef: {name: litellm-master-key-secret, key: master-key}}
+          envFrom: [{secretRef: {name: gateway-keys}}]
+          volumeMounts: [{name: app, mountPath: /app}]
+      volumes: [{name: app, configMap: {name: litellm-keys}}]

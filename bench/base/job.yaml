@@ -1,0 +1,23 @@
+apiVersion: batch/v1
+kind: Job
+metadata: {name: gateway-bench}
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      containers:
+        - name: bench
+          image: python:3.13-slim
+          command: [python, -u, /app/bench.py]
+          env:
+            - {name: RATES, value: "10,50,75,100,200"}
+            - {name: SECONDS_PER_STEP, value: "30"}
+            - {name: ROUNDS, value: "3"}
+          envFrom: [{secretRef: {name: gateway-keys}}]
+          resources:
+            requests: {cpu: 500m, memory: 128Mi}
+            limits: {memory: 512Mi}
+          volumeMounts: [{name: app, mountPath: /app}]
+      volumes: [{name: app, configMap: {name: gateway-bench}}]

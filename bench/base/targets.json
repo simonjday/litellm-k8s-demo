@@ -1,0 +1,16 @@
+{
+  "direct": {
+    "url": "http://mock-llm:8000", "chat": "/v1/chat/completions",
+    "keys": {"full": ""}, "models": {"allowed": "mock-chat"}
+  },
+  "bifrost": {
+    "url": "http://bifrost:8080", "chat": "/v1/chat/completions", "mcp": "/mcp", "bad_key": "sk-bf-not-a-key",
+    "keys": {"full": "BIFROST_KEY_FULL", "restricted": "BIFROST_KEY_RESTRICTED", "limited": "BIFROST_KEY_LIMITED"},
+    "models": {"allowed": "mock/mock-chat", "blocked": "mock/mock-alt", "dead": "mockdead/mock-dead"}
+  },
+  "litellm": {
+    "url": "http://litellm:4000", "chat": "/v1/chat/completions", "mcp": "/mcp", "bad_key": "sk-not-a-key",
+    "keys": {"full": "LITELLM_KEY_FULL", "restricted": "LITELLM_KEY_RESTRICTED", "limited": "LITELLM_KEY_LIMITED"},
+    "models": {"allowed": "mock-chat", "blocked": "mock-alt", "dead": "mock-dead"}
+  }
+}

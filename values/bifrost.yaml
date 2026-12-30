@@ -1,0 +1,79 @@
+# One OSS replica. Several replicas on a database config store need Enterprise.
+image:
+  repository: docker.io/maximhq/bifrost
+replicaCount: 1
+resources:   # same envelope as LiteLLM
+  requests: {cpu: "1", memory: 1Gi}
+  limits: {cpu: "2", memory: 4Gi}
+storage:
+  mode: sqlite
+  persistence: {enabled: true, size: 2Gi}
+envFrom:
+  - secretRef: {name: gateway-keys}
+bifrost:
+  encryptionKeySecret: {name: bifrost-encryption-key, key: encryption-key}
+  # Dashboard login. Without it, 2.x locks the admin UI and /api behind a setup token.
+  # Inference and /mcp are unaffected: they use virtual keys.
+  authConfig:
+    isEnabled: true
+    existingSecret: bifrost-admin
+  client:
+    enforceAuthOnInference: true
+  plugins:
+    telemetry: {enabled: true}
+  providers:
+    mock: &provider
+      keys: [{name: mock-key, value: none, weight: 1, models: ["*"]}]
+      network_config:
+        base_url: http://mock-llm:8000
+        allow_private_network: true
+        max_retries: 0
+      custom_provider_config: &custom
+        base_provider_type: openai
+        allowed_requests: {chat_completion: true, chat_completion_stream: true}
+    mockdead:
+      keys: [{name: mockdead-key, value: none, weight: 1, models: ["*"]}]
+      network_config:
+        base_url: http://mock-llm:8000/dead
+        allow_private_network: true
+        max_retries: 0
+      custom_provider_config: *custom
+  mcp:
+    enabled: true
+    toolManagerConfig:
+      # Default is false: every chat request then carries the definition of every
+      # tool its key may use. That costs tokens, and each one is written to the log.
+      disableAutoToolInject: true
+    clientConfigs:
+      - name: kubernetes
+        connectionType: http
+        httpConfig: {url: http://kubernetes-mcp-server:8080/mcp}
+        toolsToExecute: ["*"]
+  governance:
+    rateLimits:
+      - {id: five-a-minute, request_max_limit: 5, request_reset_duration: 1m}
+    virtualKeys:   # declared in Git; values come from the Secret
+      - id: vk-full
+        name: full
+        value: env.BIFROST_KEY_FULL
+        is_active: true
+        provider_configs:
+          - {provider: mock, weight: 1, allowed_models: ["*"], key_ids: ["*"]}
+          - {provider: mockdead, weight: 1, allowed_models: ["*"], key_ids: ["*"]}
+        mcp_configs:
+          - {mcp_client_name: kubernetes, tools_to_execute: ["*"]}
+      - id: vk-restricted
+        name: restricted
+        value: env.BIFROST_KEY_RESTRICTED
+        is_active: true
+        provider_configs:
+          - {provider: mock, weight: 1, allowed_models: [mock-chat], key_ids: ["*"]}
+        mcp_configs:
+          - {mcp_client_name: kubernetes, tools_to_execute: [pods_list_in_namespace, pods_get, events_list]}
+      - id: vk-limited
+        name: limited
+        value: env.BIFROST_KEY_LIMITED
+        is_active: true
+        rate_limit_id: five-a-minute
+        provider_configs:
+          - {provider: mock, weight: 1, allowed_models: ["*"], key_ids: ["*"]}

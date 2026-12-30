@@ -1,0 +1,10 @@
+.charts/
+results/*
+!results/.gitkeep
+.DS_Store
+__pycache__/
+docs/
+.env
+*.key
+*.pem
+*.kubeconfig

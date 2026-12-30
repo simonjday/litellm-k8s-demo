@@ -1,0 +1,53 @@
+# One monolith pod, one worker: LiteLLM's own advice is one worker per pod.
+fullnameOverride: litellm
+image:
+  repository: ghcr.io/berriai/litellm
+monolith:
+  enabled: true
+masterKey:
+  secretName: litellm-master-key-secret
+  secretKey: master-key
+database:
+  writer:
+    host: postgres
+    port: 5432
+    dbname: litellm
+    passwordSecret: {name: postgres-auth, usernameKey: username, passwordKey: password}
+gateway:
+  numWorkers: 1
+  replicaCount: 1
+  hpa: {enabled: false}
+  pdb: {enabled: false}
+  envSecrets: [litellm-salt]
+  resources:
+    requests: {cpu: "1", memory: 1Gi}
+    limits: {cpu: "2", memory: 4Gi}
+  startupProbe:
+    httpGet: {path: /health/readiness, port: http}
+    failureThreshold: 60
+    periodSeconds: 5
+  config:
+    create: true
+    proxy_config:
+      model_list:
+        - model_name: mock-chat
+          litellm_params: &live
+            model: openai/mock-chat
+            api_base: http://mock-llm:8000/v1
+            api_key: none
+        - model_name: mock-alt
+          litellm_params: *live
+        - model_name: mock-dead
+          litellm_params:
+            model: openai/mock-dead
+            api_base: http://mock-llm:8000/dead/v1
+            api_key: none
+      litellm_settings:
+        callbacks: [prometheus]
+        # The default retries delay failover. Matches max_retries: 0 on Bifrost.
+        num_retries: 0
+      mcp_servers:
+        kubernetes:
+          server_id: kubernetes
+          url: http://kubernetes-mcp-server:8080/mcp
+          transport: http

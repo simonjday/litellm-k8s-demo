@@ -1,0 +1,11 @@
+[
+  {"env": "LITELLM_KEY_FULL", "key_alias": "full",
+   "models": ["mock-chat", "mock-alt", "mock-dead"],
+   "object_permission": {"mcp_servers": ["kubernetes"]}},
+  {"env": "LITELLM_KEY_RESTRICTED", "key_alias": "restricted",
+   "models": ["mock-chat"],
+   "object_permission": {"mcp_servers": ["kubernetes"],
+     "mcp_tool_permissions": {"kubernetes": ["pods_list_in_namespace", "pods_get", "events_list"]}}},
+  {"env": "LITELLM_KEY_LIMITED", "key_alias": "limited",
+   "models": ["mock-chat"], "rpm_limit": 5}
+]

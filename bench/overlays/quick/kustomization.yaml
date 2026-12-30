@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: [../../base]
+patches:
+  - patch: |
+      apiVersion: batch/v1
+      kind: Job
+      metadata: {name: gateway-bench, namespace: gateway-bench}
+      spec:
+        template:
+          spec:
+            containers:
+              - name: bench
+                env:
+                  - {name: RATES, value: "10,50"}
+                  - {name: SECONDS_PER_STEP, value: "5"}
+                  - {name: ROUNDS, value: "1"}
